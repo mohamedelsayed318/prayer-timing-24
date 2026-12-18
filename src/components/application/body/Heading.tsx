@@ -2,13 +2,9 @@ import { Badge } from "@/components/ui/badge";
 import moment from "moment";
 import { useEffect, useState } from "react";
 import "moment/dist/locale/ar";
-import { PrayerArray } from "@/types";
+import { PrayerArray, Timings } from "@/types";
 moment.locale("ar");
 
-const Heading = ({ city, timings }: { city: string; timings: any }) => {
-  const [today, setToday] = useState("");
-  const [nextPrayer, setNextPrayer] = useState(0);
-  const [remainingTime, setReminingTime] = useState("");
   const prayerArray: PrayerArray = [
     { key: "Fajr", displayName: "الفجر" },
     { key: "Dhuhr", displayName: "الظهر" },
@@ -16,67 +12,26 @@ const Heading = ({ city, timings }: { city: string; timings: any }) => {
     { key: "Maghrib", displayName: "المغرب" },
     { key: "Isha", displayName: "العشاء" },
   ];
-  const getNextPrayer = () => {
-    const momentNow = moment();
-    let prayerIndex = 2;
-    if (
-      momentNow.isAfter(moment(timings["Fajr"], "hh:mm")) &&
-      momentNow.isBefore(moment(timings["Dhuhr"], "hh:mm"))
-    ) {
-      prayerIndex = 1;
-    } else if (
-      momentNow.isAfter(moment(timings["Dhuhr"], "hh:mm")) &&
-      momentNow.isBefore(moment(timings["Asr"], "hh:mm"))
-    ) {
-      prayerIndex = 2;
-    } else if (
-      momentNow.isAfter(moment(timings["Asr"], "hh:mm")) &&
-      momentNow.isBefore(moment(timings["Sunset"], "hh:mm"))
-    ) {
-      prayerIndex = 3;
-    } else if (
-      momentNow.isAfter(moment(timings["Sunset"], "hh:mm")) &&
-      momentNow.isBefore(moment(timings["Isha"], "hh:mm"))
-    ) {
-      prayerIndex = 4;
-    } else {
-      prayerIndex = 0;
-    }
-    setNextPrayer(prayerIndex);
-    // console.log(
-    //   momentNow.isAfter(moment(timings["Asr"], "hh:mm")) &&
-    //     momentNow.isBefore(moment(timings["Magrib"], "hh:mm")),
-    //   timings
-    // );
 
-    const nextPrayerObj = prayerArray[nextPrayer];
-    const nextPrayerTime = timings[nextPrayerObj.key];
-    const nextPrayerTimeMoment = moment(nextPrayerTime, "hh:mm:ss");
-    let remainingTime = moment(nextPrayerTime, "hh:mm").diff(momentNow);
-    if (remainingTime < 0) {
-      const midnightDiff = moment("23:59:59", "hh:mm:ss").diff(momentNow);
-      const fajrToMidnightDiff = nextPrayerTimeMoment.diff(
-        moment("00:00:00", "hh:mm:ss")
-      );
-      const totalDiffernce = midnightDiff + fajrToMidnightDiff;
-      remainingTime = totalDiffernce;
-    }
-    const durationRemainingTime = moment.duration(remainingTime);
-    setReminingTime(
-      `${durationRemainingTime.seconds()} :  ${durationRemainingTime.minutes()} : ${durationRemainingTime.hours()}`
-    );
-  };
+const Heading = ({ city, timings }: { city: string; timings: Timings }) => {
+  const [today, setToday] = useState("");
+  const [nextPrayer, setNextPrayer] = useState(0);
+  const [remainingTime, setReminingTime] = useState("");
 
   useEffect(() => {
-    const updateTimeInterval = setInterval(() => {
-      const t = moment();
-      setToday(t.format("Do MMMM YYYY, h:mm:ss a"));
-    }, 1000);
-
-    return () => clearInterval(updateTimeInterval);
-  }, []);
-  useEffect(() => {
-    getNextPrayer();
+    const tick = () => {
+      const now = moment();
+      setToday(now.format("Do MMMM YYYY, h:mm:ss a"));
+      const times = prayerArray.map(({ key }) => moment(timings[key], "HH:mm"));
+      const index = times.findIndex(time => time.isAfter(now));
+      const next = index < 0 ? times[0].add(1, "day") : times[index];
+      setNextPrayer(Math.max(index, 0));
+      const left = moment.duration(next.diff(now));
+      setReminingTime([left.seconds(), left.minutes(), left.hours()].join(" : "));
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
   }, [timings]);
 
   return (

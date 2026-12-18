@@ -8,24 +8,23 @@ import { AsrImg, DhhrImg, FajrImg, IshaImg, MagrabImg } from "@/constants/imgs";
 import { useGetTimingsByCityQuery } from "@/rtk/slices/api-slice";
 import { CityMap, Timings } from "@/types";
 
-const Home = () => {
-  const cityMap: CityMap = {
+const cityMap: CityMap = {
     Alexandria: "الاسكندرية",
     Cairo: "القاهرة",
     Siwa: "سيوة",
     Mansora: "المنصورة",
     Giza: "الجيزة",
   };
-  localStorage.getItem("city")
-    ? ""
-    : localStorage.setItem("city", "الاسكندرية");
-  const [city, setCity] = useState("");
-  const [cityInEn, setCityInEn] = useState("");
+const Home = () => {
+  const [cityInEn, setCityInEn] = useState(() =>
+    Object.keys(cityMap).find(key => cityMap[key] === localStorage.getItem("city")) ?? "Alexandria"
+  );
+  const city = cityMap[cityInEn];
   const { data, error, isLoading } = useGetTimingsByCityQuery(cityInEn);
 
   const handleSelectChange = (value: string) => {
-    setCity(value);
-    setCityInEn(value);
+    const key = Object.keys(cityMap).find(key => cityMap[key] === value);
+    if (key) setCityInEn(key);
   };
 
   useEffect(() => {
@@ -50,14 +49,7 @@ const Home = () => {
       setTimings(updatedTimings);
     }
 
-    const value = localStorage.getItem("city");
-    for (const key in cityMap) {
-      if (cityMap[key] === value) {
-        setCityInEn(key);
-        break;
-      }
-    }
-  }, [data, cityMap, setCityInEn]);
+  }, [data]);
 
   const [timings, setTimings] = useState<Timings>({
     Fajr: "04:20",

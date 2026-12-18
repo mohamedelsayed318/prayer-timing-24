@@ -9,8 +9,8 @@ import {
 } from "@/components/ui/select";
 import { Cities } from "@/types";
 
-export function CitySelect({ onSelectChange }: { onSelectChange: any }) {
-  let cities: Cities = {
+export function CitySelect({ onSelectChange }: { onSelectChange: (city: string) => void }) {
+  const cities: Cities = {
     alex: "الاسكندرية",
     cairo: "القاهرة",
     mansora: "المنصورة",
